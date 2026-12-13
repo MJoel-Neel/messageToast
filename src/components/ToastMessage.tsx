@@ -1,74 +1,80 @@
+import { motion } from 'framer-motion';
 import type { Toast } from '../types/toast.types';
-import type { ReactNode } from 'react';
 
-// ============================================================
-// Icônes SVG inline — évite une dépendance externe pour 4 SVGs
-// ============================================================
-const ICONS: Record<Toast['type'], ReactNode> = {
-  success: (
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 shrink-0" viewBox="0 0 20 20" fill="currentColor">
-      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-    </svg>
-  ),
-  error: (
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 shrink-0" viewBox="0 0 20 20" fill="currentColor">
-      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-    </svg>
-  ),
-  info: (
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 shrink-0" viewBox="0 0 20 20" fill="currentColor">
-      <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
-    </svg>
-  ),
-  warning: (
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 shrink-0" viewBox="0 0 20 20" fill="currentColor">
-      <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-    </svg>
-  ),
-};
-
-// Mapping type → classes DaisyUI
-const ALERT_CLASSES: Record<Toast['type'], string> = {
-  success: 'alert-success',
-  error: 'alert-error',
-  info: 'alert-info',
-  warning: 'alert-warning',
-};
-
-// ============================================================
-// Props du composant
-// ============================================================
 interface ToastMessageProps {
   toast: Toast;
-  onClose: (id: number) => void;
+  onDismiss: (id: string) => void;
+  onPause: (id: string) => void;
+  onResume: (id: string) => void;
 }
 
-// ============================================================
-// Composant ToastMessage
-// Responsabilité unique : afficher un seul toast
-// ============================================================
-export function ToastMessage({ toast, onClose }: ToastMessageProps) {
-  const { id, message, type } = toast;
+// On utilise des couleurs douces avec opacité (ex: /10) et une bordure colorée
+const TOAST_STYLES: Record<Toast['type'], string> = {
+  success: 'bg-success/10 border-success/30 text-success-content',
+  error: 'bg-error/10 border-error/30 text-error-content',
+  warning: 'bg-warning/10 border-warning/30 text-warning-content',
+  info: 'bg-info/10 border-info/30 text-info-content',
+};
+
+const ICONS: Record<Toast['type'], string> = {
+  success: '✓',
+  error: '✕',
+  warning: '⚠',
+  info: 'ℹ',
+};
+
+export function ToastMessage({ toast, onDismiss, onPause, onResume }: ToastMessageProps) {
+  const isError = toast.type === 'error';
 
   return (
-    <div
-      role="alert"
-      className={`alert ${ALERT_CLASSES[type]} min-w-72 w-fit rounded-md shadow-md flex items-center gap-3`}
+    <motion.div
+      layout
+      initial={{ opacity: 0, y: 20, scale: 0.9 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.2 } }}
+      transition={{ duration: 0.3, type: 'spring', bounce: 0.3 }}
+      className={`flex items-center gap-3 p-4 rounded-xl border shadow-lg backdrop-blur-md
+                  w-[calc(100vw-2rem)] max-w-sm sm:w-auto sm:max-w-sm
+                  pointer-events-auto bg-base-100/90
+                  ${TOAST_STYLES[toast.type]}`}
+      role={isError ? 'alert' : 'status'}
+      aria-live={isError ? 'assertive' : 'polite'}
+      onMouseEnter={() => onPause(toast.id)}
+      onMouseLeave={() => onResume(toast.id)}
     >
-      {/* Icône selon le type */}
-      {ICONS[type]}
+      {/* Icône */}
+      <div className="flex-shrink-0 flex items-center justify-center w-6 h-6 rounded-full font-bold text-sm bg-current/20">
+        <span className="opacity-80">{ICONS[toast.type]}</span>
+      </div>
 
       {/* Message */}
-      <span className="flex-1 text-sm font-medium">{message}</span>
+      <span className="flex-1 text-sm font-medium break-words text-base-content">
+        {toast.message}
+      </span>
 
-      {/* Bouton de fermeture — toujours présent, mais INDISPENSABLE si persistent */}
+      {/* Action (ex: Annuler) */}
+      {toast.action && (
+        <button
+          type="button"
+          className="btn btn-xs btn-ghost font-bold uppercase tracking-wider"
+          onClick={() => {
+            toast.action?.onClick();
+            onDismiss(toast.id);
+          }}
+        >
+          {toast.action.label}
+        </button>
+      )}
+
+      {/* Bouton Fermer */}
       <button
+        type="button"
+        className="btn btn-xs btn-circle btn-ghost opacity-50 hover:opacity-100"
+        onClick={() => onDismiss(toast.id)}
         aria-label="Fermer la notification"
-        className="btn btn-ghost btn-xs ml-2"
-        onClick={() => onClose(id)}
       >
         ✕
       </button>
-    </div>
+    </motion.div>
   );
 }

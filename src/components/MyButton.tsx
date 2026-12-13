@@ -2,7 +2,7 @@
 // Composant de démo — utilise le hook useToast
 // Plus besoin de useContext(toastContext) directement !
 // ============================================================
-import { useToast } from './ToastContext';
+import { useToast } from '../context/ToastContext';
 
 export function MyButton() {
   // Le hook encapsule useContext + la vérification d'erreur

@@ -1,34 +1,48 @@
-// ============================================================
-// Types du système de toast
-// ============================================================
 
-/** Les 4 variantes visuelles d'un toast */
-export type ToastType = 'success' | 'error' | 'info' | 'warning';
+export type ToastType = 'success' | 'error' | 'warning' | 'info';
 
-/** Structure interne d'un toast stocké dans le state */
-export interface Toast {
-  id: number;
-  message: string;
-  type: ToastType;
-  /** Durée d'affichage en secondes (ignorée si persistent = true) */
-  duration: number;
-  /** Si true, le toast ne disparaît pas automatiquement */
-  persistent: boolean;
+export type ToastPosition =
+  | 'top-start'
+  | 'top-end'
+  | 'top-center'
+  | 'bottom-start'
+  | 'bottom-end'
+  | 'bottom-center';
+
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
 }
 
-/** Options passées par le consommateur (sans le type, géré par la méthode appelée) */
+export interface ToastContextValue {
+  toasts: Toast[];
+  showToast: (options: ToastOptions | string) => string;
+  removeToast: (id: string) => void;
+  pauseToast: (id: string) => void;
+  resumeToast: (id: string) => void;
+  position: ToastPosition;
+  
+  // Ajout des méthodes raccourcies :
+  success: (options: string | Omit<ToastOptions, 'type'>) => string;
+  error: (options: string | Omit<ToastOptions, 'type'>) => string;
+  warning: (options: string | Omit<ToastOptions, 'type'>) => string;
+  info: (options: string | Omit<ToastOptions, 'type'>) => string;
+}
+
 export interface ToastOptions {
   message: string;
-  /** Durée en secondes. Par défaut : 4s */
+  type?: ToastType;
+  /** Durée en ms. `0` rend le toast persistant. */
   duration?: number;
-  /** Si true, le toast reste jusqu'à fermeture manuelle */
   persistent?: boolean;
+  action?: ToastAction;
 }
 
-/** Interface exposée par le contexte */
-export interface ToastContextValue {
-  success: (options: ToastOptions) => void;
-  error:   (options: ToastOptions) => void;
-  info:    (options: ToastOptions) => void;
-  warning: (options: ToastOptions) => void;
+
+export interface Toast {
+  id: string;
+  message: string;
+  type: ToastType;
+  duration: number;
+  action?: ToastAction;
 }
